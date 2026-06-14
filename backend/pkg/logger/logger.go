@@ -2,7 +2,10 @@ package logger
 
 import (
 	"context"
+	"io"
 	"log/slog"
+	"os"
+	"path/filepath"
 )
 
 type contextKey string
@@ -30,3 +33,35 @@ func FromContext(ctx context.Context) *slog.Logger {
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return context.WithValue(ctx, traceIDKey, traceID)
 }
+
+// SetupLogger initializes the logger to write to both stdout and a file
+func SetupLogger(level slog.Level, logEnabled string) (io.Closer, error) {
+	var writer io.Writer = os.Stdout
+	var logFile *os.File
+	var err error
+
+	if logEnabled == "false" {
+		writer = io.Discard
+	} else {
+		logDir := "logs"
+		if err := os.MkdirAll(logDir, 0755); err != nil {
+			return nil, err
+		}
+		
+		logPath := filepath.Join(logDir, "app.log")
+		logFile, err = os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+		if err != nil {
+			return nil, err
+		}
+		
+		writer = io.MultiWriter(os.Stdout, logFile)
+	}
+
+	h := slog.NewJSONHandler(writer, &slog.HandlerOptions{
+		Level: level,
+	})
+	slog.SetDefault(slog.New(h))
+
+	return logFile, nil
+}
+

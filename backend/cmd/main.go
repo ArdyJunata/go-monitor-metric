@@ -1,7 +1,6 @@
 package main
 
 import (
-	"io"
 	"log"
 	"log/slog"
 	"os"
@@ -14,6 +13,7 @@ import (
 	"sneakfeet/internal/adapters/repository"
 	"sneakfeet/internal/application"
 	"sneakfeet/internal/infrastructure/store"
+	"sneakfeet/pkg/logger"
 	"sneakfeet/seed"
 )
 
@@ -38,15 +38,13 @@ func main() {
 		level = slog.LevelInfo
 	}
 
-	var writer io.Writer = os.Stdout
-	if logEnabled == "false" {
-		writer = io.Discard
+	logCloser, err := logger.SetupLogger(level, logEnabled)
+	if err != nil {
+		log.Fatalf("logger setup failed: %v", err)
 	}
-
-	h := slog.NewJSONHandler(writer, &slog.HandlerOptions{
-		Level: level,
-	})
-	slog.SetDefault(slog.New(h))
+	if logCloser != nil {
+		defer logCloser.Close()
+	}
 
 	// 2. Create shared in-memory store
 	s := store.NewMemoryStore()
