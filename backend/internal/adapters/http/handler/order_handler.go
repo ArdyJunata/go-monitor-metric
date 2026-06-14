@@ -23,7 +23,7 @@ func NewOrderHandler(orderService ports.OrderService) *OrderHandler {
 // ListOrders handles GET /orders
 func (h *OrderHandler) ListOrders(c *gin.Context) {
 	userID := c.GetString("userID")
-	orders, err := h.orderService.ListOrders(userID)
+	orders, err := h.orderService.ListOrders(c.Request.Context(), userID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -34,7 +34,7 @@ func (h *OrderHandler) ListOrders(c *gin.Context) {
 // GetOrder handles GET /orders/:id
 func (h *OrderHandler) GetOrder(c *gin.Context) {
 	userID := c.GetString("userID")
-	order, items, err := h.orderService.GetOrder(userID, c.Param("id"))
+	order, items, err := h.orderService.GetOrder(c.Request.Context(), userID, c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -48,7 +48,7 @@ func (h *OrderHandler) GetOrder(c *gin.Context) {
 // Checkout handles POST /orders
 func (h *OrderHandler) Checkout(c *gin.Context) {
 	userID := c.GetString("userID")
-	order, err := h.orderService.Checkout(userID)
+	order, err := h.orderService.Checkout(c.Request.Context(), userID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -59,7 +59,7 @@ func (h *OrderHandler) Checkout(c *gin.Context) {
 // Pay handles POST /orders/:id/pay
 func (h *OrderHandler) Pay(c *gin.Context) {
 	userID := c.GetString("userID")
-	order, err := h.orderService.Pay(userID, c.Param("id"))
+	order, err := h.orderService.Pay(c.Request.Context(), userID, c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -70,7 +70,7 @@ func (h *OrderHandler) Pay(c *gin.Context) {
 // CancelOrder handles PUT /orders/:id/cancel
 func (h *OrderHandler) CancelOrder(c *gin.Context) {
 	userID := c.GetString("userID")
-	order, err := h.orderService.CancelOrder(userID, c.Param("id"))
+	order, err := h.orderService.CancelOrder(c.Request.Context(), userID, c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return

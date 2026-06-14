@@ -1,8 +1,11 @@
 package main
 
 import (
+	"io"
 	"log"
+	"log/slog"
 	"os"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -18,6 +21,32 @@ func main() {
 	// 1. Read environment variables with defaults
 	jwtSecret := getEnvOrDefault("JWT_SECRET", "sneakfeet-secret-key")
 	port := getEnvOrDefault("PORT", "8080")
+
+	// Logger setup
+	logLevelStr := getEnvOrDefault("LOG_LEVEL", "info")
+	logEnabled := getEnvOrDefault("LOG_ENABLED", "true")
+
+	var level slog.Level
+	switch strings.ToLower(logLevelStr) {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	default:
+		level = slog.LevelInfo
+	}
+
+	var writer io.Writer = os.Stdout
+	if logEnabled == "false" {
+		writer = io.Discard
+	}
+
+	h := slog.NewJSONHandler(writer, &slog.HandlerOptions{
+		Level: level,
+	})
+	slog.SetDefault(slog.New(h))
 
 	// 2. Create shared in-memory store
 	s := store.NewMemoryStore()

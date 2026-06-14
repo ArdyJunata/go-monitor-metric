@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 
 	"sneakfeet/internal/domain"
@@ -19,7 +21,7 @@ func NewCartRepository(s *store.MemoryStore) ports.CartRepository {
 }
 
 // FindByUserID retrieves the Cart belonging to the given user.
-func (r *InMemoryCartRepository) FindByUserID(userID string) (*domain.Cart, error) {
+func (r *InMemoryCartRepository) FindByUserID(ctx context.Context, userID string) (*domain.Cart, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	for _, c := range r.store.Carts {
@@ -31,7 +33,7 @@ func (r *InMemoryCartRepository) FindByUserID(userID string) (*domain.Cart, erro
 }
 
 // Create persists a new Cart.
-func (r *InMemoryCartRepository) Create(cart *domain.Cart) error {
+func (r *InMemoryCartRepository) Create(ctx context.Context, cart *domain.Cart) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Carts[cart.ID] = cart
@@ -39,7 +41,7 @@ func (r *InMemoryCartRepository) Create(cart *domain.Cart) error {
 }
 
 // AddItem adds a CartItem to the store.
-func (r *InMemoryCartRepository) AddItem(item *domain.CartItem) error {
+func (r *InMemoryCartRepository) AddItem(ctx context.Context, item *domain.CartItem) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.CartItems[item.ID] = item
@@ -47,7 +49,7 @@ func (r *InMemoryCartRepository) AddItem(item *domain.CartItem) error {
 }
 
 // FindItem retrieves a CartItem by ID.
-func (r *InMemoryCartRepository) FindItem(itemID string) (*domain.CartItem, error) {
+func (r *InMemoryCartRepository) FindItem(ctx context.Context, itemID string) (*domain.CartItem, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	item, ok := r.store.CartItems[itemID]
@@ -58,7 +60,7 @@ func (r *InMemoryCartRepository) FindItem(itemID string) (*domain.CartItem, erro
 }
 
 // FindItemsByCartID retrieves all items belonging to the given cart.
-func (r *InMemoryCartRepository) FindItemsByCartID(cartID string) ([]*domain.CartItem, error) {
+func (r *InMemoryCartRepository) FindItemsByCartID(ctx context.Context, cartID string) ([]*domain.CartItem, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	var items []*domain.CartItem
@@ -71,7 +73,7 @@ func (r *InMemoryCartRepository) FindItemsByCartID(cartID string) ([]*domain.Car
 }
 
 // UpdateItem overwrites an existing CartItem.
-func (r *InMemoryCartRepository) UpdateItem(item *domain.CartItem) error {
+func (r *InMemoryCartRepository) UpdateItem(ctx context.Context, item *domain.CartItem) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.CartItems[item.ID] = item
@@ -79,7 +81,7 @@ func (r *InMemoryCartRepository) UpdateItem(item *domain.CartItem) error {
 }
 
 // DeleteItem removes a CartItem from the store.
-func (r *InMemoryCartRepository) DeleteItem(itemID string) error {
+func (r *InMemoryCartRepository) DeleteItem(ctx context.Context, itemID string) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	delete(r.store.CartItems, itemID)
@@ -87,7 +89,7 @@ func (r *InMemoryCartRepository) DeleteItem(itemID string) error {
 }
 
 // ClearCart removes all items belonging to the given cart.
-func (r *InMemoryCartRepository) ClearCart(cartID string) error {
+func (r *InMemoryCartRepository) ClearCart(ctx context.Context, cartID string) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	for id, item := range r.store.CartItems {

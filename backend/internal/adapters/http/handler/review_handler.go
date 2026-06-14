@@ -22,7 +22,7 @@ func NewReviewHandler(reviewService ports.ReviewService) *ReviewHandler {
 
 // GetReviews handles GET /products/:id/reviews
 func (h *ReviewHandler) GetReviews(c *gin.Context) {
-	reviews, err := h.reviewService.GetReviews(c.Param("id"))
+	reviews, err := h.reviewService.GetReviews(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -45,7 +45,7 @@ func (h *ReviewHandler) SubmitReview(c *gin.Context) {
 		return
 	}
 
-	review, err := h.reviewService.SubmitReview(userID, productID, body.OrderID, body.Rating, body.Comment)
+	review, err := h.reviewService.SubmitReview(c.Request.Context(), userID, productID, body.OrderID, body.Rating, body.Comment)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -56,7 +56,7 @@ func (h *ReviewHandler) SubmitReview(c *gin.Context) {
 // DeleteReview handles DELETE /reviews/:id
 func (h *ReviewHandler) DeleteReview(c *gin.Context) {
 	userID := c.GetString("userID")
-	if err := h.reviewService.DeleteReview(userID, c.Param("id")); err != nil {
+	if err := h.reviewService.DeleteReview(c.Request.Context(), userID, c.Param("id")); err != nil {
 		middleware.HandleServiceError(c, err)
 		return
 	}

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 
 	"sneakfeet/internal/domain"
@@ -19,7 +21,7 @@ func NewUserRepository(s *store.MemoryStore) ports.UserRepository {
 }
 
 // Create persists a new User to the store.
-func (r *InMemoryUserRepository) Create(user *domain.User) error {
+func (r *InMemoryUserRepository) Create(ctx context.Context, user *domain.User) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Users[user.ID] = user
@@ -27,7 +29,7 @@ func (r *InMemoryUserRepository) Create(user *domain.User) error {
 }
 
 // FindByID retrieves a User by its ID.
-func (r *InMemoryUserRepository) FindByID(id string) (*domain.User, error) {
+func (r *InMemoryUserRepository) FindByID(ctx context.Context, id string) (*domain.User, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	user, ok := r.store.Users[id]
@@ -38,7 +40,7 @@ func (r *InMemoryUserRepository) FindByID(id string) (*domain.User, error) {
 }
 
 // FindByEmail retrieves a User by email address.
-func (r *InMemoryUserRepository) FindByEmail(email string) (*domain.User, error) {
+func (r *InMemoryUserRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	for _, user := range r.store.Users {
@@ -50,7 +52,7 @@ func (r *InMemoryUserRepository) FindByEmail(email string) (*domain.User, error)
 }
 
 // Update overwrites an existing User in the store.
-func (r *InMemoryUserRepository) Update(user *domain.User) error {
+func (r *InMemoryUserRepository) Update(ctx context.Context, user *domain.User) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Users[user.ID] = user

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 	"sort"
 
@@ -20,7 +22,7 @@ func NewCategoryRepository(s *store.MemoryStore) ports.CategoryRepository {
 }
 
 // Create persists a new Category.
-func (r *InMemoryCategoryRepository) Create(c *domain.Category) error {
+func (r *InMemoryCategoryRepository) Create(ctx context.Context, c *domain.Category) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Categories[c.ID] = c
@@ -28,7 +30,7 @@ func (r *InMemoryCategoryRepository) Create(c *domain.Category) error {
 }
 
 // FindAll returns all categories sorted by Name.
-func (r *InMemoryCategoryRepository) FindAll() ([]*domain.Category, error) {
+func (r *InMemoryCategoryRepository) FindAll(ctx context.Context) ([]*domain.Category, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	categories := make([]*domain.Category, 0, len(r.store.Categories))
@@ -42,7 +44,7 @@ func (r *InMemoryCategoryRepository) FindAll() ([]*domain.Category, error) {
 }
 
 // FindBySlug retrieves a Category by its slug.
-func (r *InMemoryCategoryRepository) FindBySlug(slug string) (*domain.Category, error) {
+func (r *InMemoryCategoryRepository) FindBySlug(ctx context.Context, slug string) (*domain.Category, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	for _, c := range r.store.Categories {

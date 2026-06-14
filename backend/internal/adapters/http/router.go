@@ -18,6 +18,7 @@ func NewRouter(
 	jwtSecret string,
 ) *gin.Engine {
 	r := gin.Default()
+	r.Use(middleware.Logger())
 
 	api := r.Group("/api/v1")
 

@@ -23,7 +23,7 @@ func NewCartHandler(cartService ports.CartService) *CartHandler {
 // GetCart handles GET /cart
 func (h *CartHandler) GetCart(c *gin.Context) {
 	userID := c.GetString("userID")
-	cart, items, err := h.cartService.GetCart(userID)
+	cart, items, err := h.cartService.GetCart(c.Request.Context(), userID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -50,7 +50,7 @@ func (h *CartHandler) AddItem(c *gin.Context) {
 		return
 	}
 
-	item, err := h.cartService.AddItem(userID, body.VariantID, body.Quantity)
+	item, err := h.cartService.AddItem(c.Request.Context(), userID, body.VariantID, body.Quantity)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -70,7 +70,7 @@ func (h *CartHandler) UpdateItem(c *gin.Context) {
 		return
 	}
 
-	item, err := h.cartService.UpdateItem(userID, itemID, body.Quantity)
+	item, err := h.cartService.UpdateItem(c.Request.Context(), userID, itemID, body.Quantity)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -82,7 +82,7 @@ func (h *CartHandler) UpdateItem(c *gin.Context) {
 func (h *CartHandler) RemoveItem(c *gin.Context) {
 	userID := c.GetString("userID")
 	itemID := c.Param("itemId")
-	if err := h.cartService.RemoveItem(userID, itemID); err != nil {
+	if err := h.cartService.RemoveItem(c.Request.Context(), userID, itemID); err != nil {
 		middleware.HandleServiceError(c, err)
 		return
 	}
@@ -92,7 +92,7 @@ func (h *CartHandler) RemoveItem(c *gin.Context) {
 // ClearCart handles DELETE /cart
 func (h *CartHandler) ClearCart(c *gin.Context) {
 	userID := c.GetString("userID")
-	if err := h.cartService.ClearCart(userID); err != nil {
+	if err := h.cartService.ClearCart(c.Request.Context(), userID); err != nil {
 		middleware.HandleServiceError(c, err)
 		return
 	}

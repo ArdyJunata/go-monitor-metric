@@ -1,6 +1,9 @@
 package application
 
 import (
+	"context"
+	"sneakfeet/pkg/logger"
+
 	"fmt"
 	"strings"
 	"time"
@@ -37,7 +40,8 @@ func NewUserService(
 }
 
 // Register creates a new user account, hashes the password, and auto-creates cart & wishlist.
-func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, error) {
+func (s *UserServiceImpl) Register(ctx context.Context, name, email, password string) (*domain.User, error) {
+	logger.FromContext(ctx).Info("UserServiceImpl.Register called")
 	// Validate input
 	if strings.TrimSpace(name) == "" {
 		return nil, fmt.Errorf("VALIDATION_ERROR: name is required")
@@ -50,7 +54,7 @@ func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, 
 	}
 
 	// Check email uniqueness
-	existing, _ := s.userRepo.FindByEmail(email)
+	existing, _ := s.userRepo.FindByEmail(ctx, email)
 	if existing != nil {
 		return nil, fmt.Errorf("AUTH_EMAIL_TAKEN: email already registered")
 	}
@@ -70,7 +74,7 @@ func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, 
 		Role:         "customer",
 		CreatedAt:    time.Now(),
 	}
-	if err := s.userRepo.Create(user); err != nil {
+	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
 	}
 
@@ -79,7 +83,7 @@ func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, 
 		ID:     uuid.NewString(),
 		UserID: user.ID,
 	}
-	if err := s.cartRepo.Create(cart); err != nil {
+	if err := s.cartRepo.Create(ctx, cart); err != nil {
 		return nil, err
 	}
 
@@ -88,7 +92,7 @@ func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, 
 		ID:     uuid.NewString(),
 		UserID: user.ID,
 	}
-	if err := s.wishlistRepo.Create(wishlist); err != nil {
+	if err := s.wishlistRepo.Create(ctx, wishlist); err != nil {
 		return nil, err
 	}
 
@@ -96,8 +100,9 @@ func (s *UserServiceImpl) Register(name, email, password string) (*domain.User, 
 }
 
 // Login authenticates a user and returns a JWT token.
-func (s *UserServiceImpl) Login(email, password string) (string, *domain.User, error) {
-	user, err := s.userRepo.FindByEmail(email)
+func (s *UserServiceImpl) Login(ctx context.Context, email, password string) (string, *domain.User, error) {
+	logger.FromContext(ctx).Info("UserServiceImpl.Login called")
+	user, err := s.userRepo.FindByEmail(ctx, email)
 	if err != nil {
 		return "", nil, fmt.Errorf("AUTH_INVALID_CREDENTIALS: invalid email or password")
 	}
@@ -115,13 +120,15 @@ func (s *UserServiceImpl) Login(email, password string) (string, *domain.User, e
 }
 
 // GetProfile retrieves a user by ID.
-func (s *UserServiceImpl) GetProfile(userID string) (*domain.User, error) {
-	return s.userRepo.FindByID(userID)
+func (s *UserServiceImpl) GetProfile(ctx context.Context, userID string) (*domain.User, error) {
+	logger.FromContext(ctx).Info("UserServiceImpl.GetProfile called")
+	return s.userRepo.FindByID(ctx, userID)
 }
 
 // UpdateProfile updates the user's name and/or email.
-func (s *UserServiceImpl) UpdateProfile(userID, name, email string) (*domain.User, error) {
-	user, err := s.userRepo.FindByID(userID)
+func (s *UserServiceImpl) UpdateProfile(ctx context.Context, userID, name, email string) (*domain.User, error) {
+	logger.FromContext(ctx).Info("UserServiceImpl.UpdateProfile called")
+	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +142,7 @@ func (s *UserServiceImpl) UpdateProfile(userID, name, email string) (*domain.Use
 
 	// Check email uniqueness if changed
 	if email != user.Email {
-		existing, _ := s.userRepo.FindByEmail(email)
+		existing, _ := s.userRepo.FindByEmail(ctx, email)
 		if existing != nil {
 			return nil, fmt.Errorf("AUTH_EMAIL_TAKEN: email already registered")
 		}
@@ -143,15 +150,16 @@ func (s *UserServiceImpl) UpdateProfile(userID, name, email string) (*domain.Use
 
 	user.Name = name
 	user.Email = email
-	if err := s.userRepo.Update(user); err != nil {
+	if err := s.userRepo.Update(ctx, user); err != nil {
 		return nil, err
 	}
 	return user, nil
 }
 
 // ChangePassword validates the old password and sets a new bcrypt hash.
-func (s *UserServiceImpl) ChangePassword(userID, oldPassword, newPassword string) error {
-	user, err := s.userRepo.FindByID(userID)
+func (s *UserServiceImpl) ChangePassword(ctx context.Context, userID, oldPassword, newPassword string) error {
+	logger.FromContext(ctx).Info("UserServiceImpl.ChangePassword called")
+	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -170,5 +178,5 @@ func (s *UserServiceImpl) ChangePassword(userID, oldPassword, newPassword string
 	}
 
 	user.PasswordHash = string(hash)
-	return s.userRepo.Update(user)
+	return s.userRepo.Update(ctx, user)
 }

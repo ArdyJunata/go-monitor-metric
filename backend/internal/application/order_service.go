@@ -1,6 +1,9 @@
 package application
 
 import (
+	"context"
+	"sneakfeet/pkg/logger"
+
 	"fmt"
 	"time"
 
@@ -34,20 +37,22 @@ func NewOrderService(
 }
 
 // ListOrders returns all orders for the given user.
-func (s *OrderServiceImpl) ListOrders(userID string) ([]*domain.Order, error) {
-	return s.orderRepo.FindByUserID(userID)
+func (s *OrderServiceImpl) ListOrders(ctx context.Context, userID string) ([]*domain.Order, error) {
+	logger.FromContext(ctx).Info("OrderServiceImpl.ListOrders called")
+	return s.orderRepo.FindByUserID(ctx, userID)
 }
 
 // GetOrder retrieves a specific order and validates the user owns it.
-func (s *OrderServiceImpl) GetOrder(userID, orderID string) (*domain.Order, []*domain.OrderItem, error) {
-	order, err := s.orderRepo.FindByID(orderID)
+func (s *OrderServiceImpl) GetOrder(ctx context.Context, userID, orderID string) (*domain.Order, []*domain.OrderItem, error) {
+	logger.FromContext(ctx).Info("OrderServiceImpl.GetOrder called")
+	order, err := s.orderRepo.FindByID(ctx, orderID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("ORDER_NOT_FOUND: order not found")
 	}
 	if order.UserID != userID {
 		return nil, nil, fmt.Errorf("AUTH_UNAUTHORIZED: you do not own this order")
 	}
-	items, err := s.orderRepo.FindItemsByOrderID(orderID)
+	items, err := s.orderRepo.FindItemsByOrderID(ctx, orderID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -55,13 +60,14 @@ func (s *OrderServiceImpl) GetOrder(userID, orderID string) (*domain.Order, []*d
 }
 
 // Checkout converts the user's cart into a new order, deducting stock.
-func (s *OrderServiceImpl) Checkout(userID string) (*domain.Order, error) {
-	cart, err := s.cartRepo.FindByUserID(userID)
+func (s *OrderServiceImpl) Checkout(ctx context.Context, userID string) (*domain.Order, error) {
+	logger.FromContext(ctx).Info("OrderServiceImpl.Checkout called")
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	cartItems, err := s.cartRepo.FindItemsByCartID(cart.ID)
+	cartItems, err := s.cartRepo.FindItemsByCartID(ctx, cart.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -78,14 +84,14 @@ func (s *OrderServiceImpl) Checkout(userID string) (*domain.Order, error) {
 	var items []itemData
 
 	for _, ci := range cartItems {
-		variant, err := s.variantRepo.FindByID(ci.VariantID)
+		variant, err := s.variantRepo.FindByID(ctx, ci.VariantID)
 		if err != nil {
 			return nil, fmt.Errorf("VARIANT_NOT_FOUND: variant not found")
 		}
 		if variant.Stock < ci.Quantity {
 			return nil, fmt.Errorf("VARIANT_OUT_OF_STOCK: not enough stock for variant %s", ci.VariantID)
 		}
-		product, err := s.productRepo.FindByID(variant.ProductID)
+		product, err := s.productRepo.FindByID(ctx, variant.ProductID)
 		if err != nil {
 			return nil, fmt.Errorf("PRODUCT_NOT_FOUND: product not found")
 		}
@@ -108,7 +114,7 @@ func (s *OrderServiceImpl) Checkout(userID string) (*domain.Order, error) {
 		CreatedAt:  now,
 		UpdatedAt:  now,
 	}
-	if err := s.orderRepo.Create(order); err != nil {
+	if err := s.orderRepo.Create(ctx, order); err != nil {
 		return nil, err
 	}
 
@@ -121,16 +127,16 @@ func (s *OrderServiceImpl) Checkout(userID string) (*domain.Order, error) {
 			Quantity:  d.cartItem.Quantity,
 			Price:     d.product.Price,
 		}
-		if err := s.orderRepo.AddItem(orderItem); err != nil {
+		if err := s.orderRepo.AddItem(ctx, orderItem); err != nil {
 			return nil, err
 		}
-		if err := s.variantRepo.UpdateStock(d.cartItem.VariantID, -d.cartItem.Quantity); err != nil {
+		if err := s.variantRepo.UpdateStock(ctx, d.cartItem.VariantID, -d.cartItem.Quantity); err != nil {
 			return nil, err
 		}
 	}
 
 	// Clear the cart
-	if err := s.cartRepo.ClearCart(cart.ID); err != nil {
+	if err := s.cartRepo.ClearCart(ctx, cart.ID); err != nil {
 		return nil, err
 	}
 
@@ -138,15 +144,16 @@ func (s *OrderServiceImpl) Checkout(userID string) (*domain.Order, error) {
 }
 
 // Pay transitions a pending order to paid status.
-func (s *OrderServiceImpl) Pay(userID, orderID string) (*domain.Order, error) {
-	order, _, err := s.GetOrder(userID, orderID)
+func (s *OrderServiceImpl) Pay(ctx context.Context, userID, orderID string) (*domain.Order, error) {
+	logger.FromContext(ctx).Info("OrderServiceImpl.Pay called")
+	order, _, err := s.GetOrder(ctx, userID, orderID)
 	if err != nil {
 		return nil, err
 	}
 	if order.Status != "pending" {
 		return nil, fmt.Errorf("ORDER_ALREADY_PAID: order is not in pending status")
 	}
-	if err := s.orderRepo.UpdateStatus(orderID, "paid"); err != nil {
+	if err := s.orderRepo.UpdateStatus(ctx, orderID, "paid"); err != nil {
 		return nil, err
 	}
 	order.Status = "paid"
@@ -154,8 +161,9 @@ func (s *OrderServiceImpl) Pay(userID, orderID string) (*domain.Order, error) {
 }
 
 // CancelOrder cancels a pending or paid order and restores stock.
-func (s *OrderServiceImpl) CancelOrder(userID, orderID string) (*domain.Order, error) {
-	order, _, err := s.GetOrder(userID, orderID)
+func (s *OrderServiceImpl) CancelOrder(ctx context.Context, userID, orderID string) (*domain.Order, error) {
+	logger.FromContext(ctx).Info("OrderServiceImpl.CancelOrder called")
+	order, _, err := s.GetOrder(ctx, userID, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -164,17 +172,17 @@ func (s *OrderServiceImpl) CancelOrder(userID, orderID string) (*domain.Order, e
 	}
 
 	// Restore stock
-	items, err := s.orderRepo.FindItemsByOrderID(orderID)
+	items, err := s.orderRepo.FindItemsByOrderID(ctx, orderID)
 	if err != nil {
 		return nil, err
 	}
 	for _, item := range items {
-		if err := s.variantRepo.UpdateStock(item.VariantID, item.Quantity); err != nil {
+		if err := s.variantRepo.UpdateStock(ctx, item.VariantID, item.Quantity); err != nil {
 			return nil, err
 		}
 	}
 
-	if err := s.orderRepo.UpdateStatus(orderID, "cancelled"); err != nil {
+	if err := s.orderRepo.UpdateStatus(ctx, orderID, "cancelled"); err != nil {
 		return nil, err
 	}
 	order.Status = "cancelled"

@@ -41,7 +41,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	user, err := h.userService.Register(body.Name, body.Email, body.Password)
+	user, err := h.userService.Register(c.Request.Context(), body.Name, body.Email, body.Password)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -67,7 +67,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, user, err := h.userService.Login(body.Email, body.Password)
+	token, user, err := h.userService.Login(c.Request.Context(), body.Email, body.Password)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -88,7 +88,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 // GetProfile handles GET /auth/me
 func (h *UserHandler) GetProfile(c *gin.Context) {
 	userID := c.GetString("userID")
-	user, err := h.userService.GetProfile(userID)
+	user, err := h.userService.GetProfile(c.Request.Context(), userID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -114,7 +114,7 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	user, err := h.userService.UpdateProfile(userID, body.Name, body.Email)
+	user, err := h.userService.UpdateProfile(c.Request.Context(), userID, body.Name, body.Email)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -140,7 +140,7 @@ func (h *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	if err := h.userService.ChangePassword(userID, body.OldPassword, body.NewPassword); err != nil {
+	if err := h.userService.ChangePassword(c.Request.Context(), userID, body.OldPassword, body.NewPassword); err != nil {
 		middleware.HandleServiceError(c, err)
 		return
 	}

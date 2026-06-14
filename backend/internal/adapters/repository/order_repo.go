@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 	"time"
 
@@ -20,7 +22,7 @@ func NewOrderRepository(s *store.MemoryStore) ports.OrderRepository {
 }
 
 // Create persists a new Order.
-func (r *InMemoryOrderRepository) Create(order *domain.Order) error {
+func (r *InMemoryOrderRepository) Create(ctx context.Context, order *domain.Order) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Orders[order.ID] = order
@@ -28,7 +30,7 @@ func (r *InMemoryOrderRepository) Create(order *domain.Order) error {
 }
 
 // FindByID retrieves an Order by ID.
-func (r *InMemoryOrderRepository) FindByID(id string) (*domain.Order, error) {
+func (r *InMemoryOrderRepository) FindByID(ctx context.Context, id string) (*domain.Order, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	order, ok := r.store.Orders[id]
@@ -39,7 +41,7 @@ func (r *InMemoryOrderRepository) FindByID(id string) (*domain.Order, error) {
 }
 
 // FindByUserID retrieves all Orders for the given user.
-func (r *InMemoryOrderRepository) FindByUserID(userID string) ([]*domain.Order, error) {
+func (r *InMemoryOrderRepository) FindByUserID(ctx context.Context, userID string) ([]*domain.Order, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	var orders []*domain.Order
@@ -52,7 +54,7 @@ func (r *InMemoryOrderRepository) FindByUserID(userID string) ([]*domain.Order, 
 }
 
 // UpdateStatus changes the status of an Order and updates UpdatedAt.
-func (r *InMemoryOrderRepository) UpdateStatus(orderID, status string) error {
+func (r *InMemoryOrderRepository) UpdateStatus(ctx context.Context, orderID, status string) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	order, ok := r.store.Orders[orderID]
@@ -65,7 +67,7 @@ func (r *InMemoryOrderRepository) UpdateStatus(orderID, status string) error {
 }
 
 // AddItem adds an OrderItem to the store.
-func (r *InMemoryOrderRepository) AddItem(item *domain.OrderItem) error {
+func (r *InMemoryOrderRepository) AddItem(ctx context.Context, item *domain.OrderItem) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.OrderItems[item.ID] = item
@@ -73,7 +75,7 @@ func (r *InMemoryOrderRepository) AddItem(item *domain.OrderItem) error {
 }
 
 // FindItemsByOrderID retrieves all items belonging to the given order.
-func (r *InMemoryOrderRepository) FindItemsByOrderID(orderID string) ([]*domain.OrderItem, error) {
+func (r *InMemoryOrderRepository) FindItemsByOrderID(ctx context.Context, orderID string) ([]*domain.OrderItem, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	var items []*domain.OrderItem
