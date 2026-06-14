@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 
 	"sneakfeet/internal/domain"
@@ -19,7 +21,7 @@ func NewWishlistRepository(s *store.MemoryStore) ports.WishlistRepository {
 }
 
 // FindByUserID retrieves the Wishlist belonging to the given user.
-func (r *InMemoryWishlistRepository) FindByUserID(userID string) (*domain.Wishlist, error) {
+func (r *InMemoryWishlistRepository) FindByUserID(ctx context.Context, userID string) (*domain.Wishlist, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	for _, w := range r.store.Wishlists {
@@ -31,7 +33,7 @@ func (r *InMemoryWishlistRepository) FindByUserID(userID string) (*domain.Wishli
 }
 
 // Create persists a new Wishlist.
-func (r *InMemoryWishlistRepository) Create(w *domain.Wishlist) error {
+func (r *InMemoryWishlistRepository) Create(ctx context.Context, w *domain.Wishlist) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Wishlists[w.ID] = w
@@ -39,7 +41,7 @@ func (r *InMemoryWishlistRepository) Create(w *domain.Wishlist) error {
 }
 
 // AddItem adds a WishlistItem to the store.
-func (r *InMemoryWishlistRepository) AddItem(item *domain.WishlistItem) error {
+func (r *InMemoryWishlistRepository) AddItem(ctx context.Context, item *domain.WishlistItem) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.WishlistItems[item.ID] = item
@@ -47,7 +49,7 @@ func (r *InMemoryWishlistRepository) AddItem(item *domain.WishlistItem) error {
 }
 
 // FindItem retrieves a WishlistItem by ID.
-func (r *InMemoryWishlistRepository) FindItem(itemID string) (*domain.WishlistItem, error) {
+func (r *InMemoryWishlistRepository) FindItem(ctx context.Context, itemID string) (*domain.WishlistItem, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	item, ok := r.store.WishlistItems[itemID]
@@ -58,7 +60,7 @@ func (r *InMemoryWishlistRepository) FindItem(itemID string) (*domain.WishlistIt
 }
 
 // FindItemsByWishlistID retrieves all items belonging to the given wishlist.
-func (r *InMemoryWishlistRepository) FindItemsByWishlistID(wishlistID string) ([]*domain.WishlistItem, error) {
+func (r *InMemoryWishlistRepository) FindItemsByWishlistID(ctx context.Context, wishlistID string) ([]*domain.WishlistItem, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	var items []*domain.WishlistItem
@@ -71,7 +73,7 @@ func (r *InMemoryWishlistRepository) FindItemsByWishlistID(wishlistID string) ([
 }
 
 // DeleteItem removes a WishlistItem from the store.
-func (r *InMemoryWishlistRepository) DeleteItem(itemID string) error {
+func (r *InMemoryWishlistRepository) DeleteItem(ctx context.Context, itemID string) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	delete(r.store.WishlistItems, itemID)

@@ -23,7 +23,7 @@ func NewWishlistHandler(wishlistService ports.WishlistService) *WishlistHandler 
 // GetWishlist handles GET /wishlist
 func (h *WishlistHandler) GetWishlist(c *gin.Context) {
 	userID := c.GetString("userID")
-	wishlist, items, err := h.wishlistService.GetWishlist(userID)
+	wishlist, items, err := h.wishlistService.GetWishlist(c.Request.Context(), userID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -45,7 +45,7 @@ func (h *WishlistHandler) AddItem(c *gin.Context) {
 		return
 	}
 
-	item, err := h.wishlistService.AddItem(userID, body.ProductID)
+	item, err := h.wishlistService.AddItem(c.Request.Context(), userID, body.ProductID)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -57,7 +57,7 @@ func (h *WishlistHandler) AddItem(c *gin.Context) {
 func (h *WishlistHandler) RemoveItem(c *gin.Context) {
 	userID := c.GetString("userID")
 	itemID := c.Param("itemId")
-	if err := h.wishlistService.RemoveItem(userID, itemID); err != nil {
+	if err := h.wishlistService.RemoveItem(c.Request.Context(), userID, itemID); err != nil {
 		middleware.HandleServiceError(c, err)
 		return
 	}

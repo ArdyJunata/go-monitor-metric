@@ -24,7 +24,7 @@ func NewProductHandler(productService ports.ProductService) *ProductHandler {
 // ListProducts handles GET /products
 func (h *ProductHandler) ListProducts(c *gin.Context) {
 	filter := buildProductFilter(c)
-	products, total, err := h.productService.ListProducts(filter)
+	products, total, err := h.productService.ListProducts(c.Request.Context(), filter)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -34,7 +34,7 @@ func (h *ProductHandler) ListProducts(c *gin.Context) {
 
 // GetFeatured handles GET /products/featured
 func (h *ProductHandler) GetFeatured(c *gin.Context) {
-	products, err := h.productService.GetFeatured()
+	products, err := h.productService.GetFeatured(c.Request.Context())
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -44,7 +44,7 @@ func (h *ProductHandler) GetFeatured(c *gin.Context) {
 
 // GetProduct handles GET /products/:id
 func (h *ProductHandler) GetProduct(c *gin.Context) {
-	product, err := h.productService.GetByID(c.Param("id"))
+	product, err := h.productService.GetByID(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -54,7 +54,7 @@ func (h *ProductHandler) GetProduct(c *gin.Context) {
 
 // GetVariants handles GET /products/:id/variants
 func (h *ProductHandler) GetVariants(c *gin.Context) {
-	variants, err := h.productService.GetVariants(c.Param("id"))
+	variants, err := h.productService.GetVariants(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -64,7 +64,7 @@ func (h *ProductHandler) GetVariants(c *gin.Context) {
 
 // ListCategories handles GET /categories
 func (h *ProductHandler) ListCategories(c *gin.Context) {
-	categories, err := h.productService.GetCategories()
+	categories, err := h.productService.GetCategories(c.Request.Context())
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -74,7 +74,7 @@ func (h *ProductHandler) ListCategories(c *gin.Context) {
 
 // GetProductsByCategory handles GET /categories/:slug/products
 func (h *ProductHandler) GetProductsByCategory(c *gin.Context) {
-	products, err := h.productService.GetProductsByCategory(c.Param("slug"))
+	products, err := h.productService.GetProductsByCategory(c.Request.Context(), c.Param("slug"))
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return
@@ -89,7 +89,7 @@ func (h *ProductHandler) Search(c *gin.Context) {
 	if q := c.Query("q"); q != "" {
 		filter.Search = q
 	}
-	products, total, err := h.productService.ListProducts(filter)
+	products, total, err := h.productService.ListProducts(c.Request.Context(), filter)
 	if err != nil {
 		middleware.HandleServiceError(c, err)
 		return

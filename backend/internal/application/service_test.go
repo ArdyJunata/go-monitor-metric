@@ -1,6 +1,10 @@
 package application_test
 
 import (
+	"sneakfeet/internal/ports"
+
+	"context"
+
 	"strings"
 	"testing"
 
@@ -10,13 +14,7 @@ import (
 	"sneakfeet/internal/domain"
 )
 
-func newUserSvc() (interface {
-	Register(name, email, password string) (*domain.User, error)
-	Login(email, password string) (string, *domain.User, error)
-	GetProfile(userID string) (*domain.User, error)
-	UpdateProfile(userID, name, email string) (*domain.User, error)
-	ChangePassword(userID, oldPassword, newPassword string) error
-}) {
+func newUserSvc() ports.UserService {
 	s := store.NewMemoryStore()
 	userRepo := repository.NewUserRepository(s)
 	cartRepo := repository.NewCartRepository(s)
@@ -30,7 +28,7 @@ func newUserSvc() (interface {
 
 func TestUserService_Register_Success(t *testing.T) {
 	svc := newUserSvc()
-	user, err := svc.Register("Alice", "alice@example.com", "password123")
+	user, err := svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
 	if err != nil {
 		t.Fatalf("Register failed: %v", err)
 	}
@@ -47,8 +45,8 @@ func TestUserService_Register_Success(t *testing.T) {
 
 func TestUserService_Register_DuplicateEmail(t *testing.T) {
 	svc := newUserSvc()
-	_, _ = svc.Register("Alice", "alice@example.com", "password123")
-	_, err := svc.Register("Alice2", "alice@example.com", "password456")
+	_, _ = svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	_, err := svc.Register(context.Background(), "Alice2", "alice@example.com", "password456")
 	if err == nil {
 		t.Fatal("expected AUTH_EMAIL_TAKEN error, got nil")
 	}
@@ -59,7 +57,7 @@ func TestUserService_Register_DuplicateEmail(t *testing.T) {
 
 func TestUserService_Register_ShortPassword(t *testing.T) {
 	svc := newUserSvc()
-	_, err := svc.Register("Bob", "bob@example.com", "short")
+	_, err := svc.Register(context.Background(), "Bob", "bob@example.com", "short")
 	if err == nil {
 		t.Fatal("expected VALIDATION_ERROR for short password, got nil")
 	}
@@ -70,7 +68,7 @@ func TestUserService_Register_ShortPassword(t *testing.T) {
 
 func TestUserService_Register_InvalidEmail(t *testing.T) {
 	svc := newUserSvc()
-	_, err := svc.Register("Bob", "notanemail", "password123")
+	_, err := svc.Register(context.Background(), "Bob", "notanemail", "password123")
 	if err == nil {
 		t.Fatal("expected VALIDATION_ERROR for invalid email, got nil")
 	}
@@ -81,7 +79,7 @@ func TestUserService_Register_InvalidEmail(t *testing.T) {
 
 func TestUserService_Register_EmptyName(t *testing.T) {
 	svc := newUserSvc()
-	_, err := svc.Register("", "test@example.com", "password123")
+	_, err := svc.Register(context.Background(), "", "test@example.com", "password123")
 	if err == nil {
 		t.Fatal("expected VALIDATION_ERROR for empty name, got nil")
 	}
@@ -89,8 +87,8 @@ func TestUserService_Register_EmptyName(t *testing.T) {
 
 func TestUserService_Login_Success(t *testing.T) {
 	svc := newUserSvc()
-	_, _ = svc.Register("Alice", "alice@example.com", "password123")
-	token, user, err := svc.Login("alice@example.com", "password123")
+	_, _ = svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	token, user, err := svc.Login(context.Background(), "alice@example.com", "password123")
 	if err != nil {
 		t.Fatalf("Login failed: %v", err)
 	}
@@ -104,8 +102,8 @@ func TestUserService_Login_Success(t *testing.T) {
 
 func TestUserService_Login_WrongPassword(t *testing.T) {
 	svc := newUserSvc()
-	_, _ = svc.Register("Alice", "alice@example.com", "password123")
-	_, _, err := svc.Login("alice@example.com", "wrongpassword")
+	_, _ = svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	_, _, err := svc.Login(context.Background(), "alice@example.com", "wrongpassword")
 	if err == nil {
 		t.Fatal("expected AUTH_INVALID_CREDENTIALS, got nil")
 	}
@@ -116,7 +114,7 @@ func TestUserService_Login_WrongPassword(t *testing.T) {
 
 func TestUserService_Login_UnknownEmail(t *testing.T) {
 	svc := newUserSvc()
-	_, _, err := svc.Login("nobody@example.com", "password123")
+	_, _, err := svc.Login(context.Background(), "nobody@example.com", "password123")
 	if err == nil {
 		t.Fatal("expected AUTH_INVALID_CREDENTIALS, got nil")
 	}
@@ -124,13 +122,13 @@ func TestUserService_Login_UnknownEmail(t *testing.T) {
 
 func TestUserService_ChangePassword_Success(t *testing.T) {
 	svc := newUserSvc()
-	user, _ := svc.Register("Alice", "alice@example.com", "password123")
-	err := svc.ChangePassword(user.ID, "password123", "newpassword456")
+	user, _ := svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	err := svc.ChangePassword(context.Background(), user.ID, "password123", "newpassword456")
 	if err != nil {
 		t.Fatalf("ChangePassword failed: %v", err)
 	}
 	// Verify new password works
-	_, _, err = svc.Login("alice@example.com", "newpassword456")
+	_, _, err = svc.Login(context.Background(), "alice@example.com", "newpassword456")
 	if err != nil {
 		t.Fatalf("Login with new password failed: %v", err)
 	}
@@ -138,8 +136,8 @@ func TestUserService_ChangePassword_Success(t *testing.T) {
 
 func TestUserService_ChangePassword_WrongOld(t *testing.T) {
 	svc := newUserSvc()
-	user, _ := svc.Register("Alice", "alice@example.com", "password123")
-	err := svc.ChangePassword(user.ID, "wrongold", "newpassword456")
+	user, _ := svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	err := svc.ChangePassword(context.Background(), user.ID, "wrongold", "newpassword456")
 	if err == nil {
 		t.Fatal("expected error for wrong old password, got nil")
 	}
@@ -147,10 +145,10 @@ func TestUserService_ChangePassword_WrongOld(t *testing.T) {
 
 func TestUserService_UpdateProfile_EmailTaken(t *testing.T) {
 	svc := newUserSvc()
-	u1, _ := svc.Register("Alice", "alice@example.com", "password123")
-	_, _ = svc.Register("Bob", "bob@example.com", "password123")
+	u1, _ := svc.Register(context.Background(), "Alice", "alice@example.com", "password123")
+	_, _ = svc.Register(context.Background(), "Bob", "bob@example.com", "password123")
 
-	_, err := svc.UpdateProfile(u1.ID, "Alice", "bob@example.com")
+	_, err := svc.UpdateProfile(context.Background(), u1.ID, "Alice", "bob@example.com")
 	if err == nil {
 		t.Fatal("expected AUTH_EMAIL_TAKEN, got nil")
 	}
@@ -163,13 +161,7 @@ func TestUserService_UpdateProfile_EmailTaken(t *testing.T) {
 // CartService tests
 // ────────────────────────────────────────────────────
 
-func setupCartSvc() (interface {
-	GetCart(userID string) (*domain.Cart, []*domain.CartItem, error)
-	AddItem(userID, variantID string, quantity int) (*domain.CartItem, error)
-	UpdateItem(userID, itemID string, quantity int) (*domain.CartItem, error)
-	RemoveItem(userID, itemID string) error
-	ClearCart(userID string) error
-}, *store.MemoryStore) {
+func setupCartSvc() (ports.CartService, *store.MemoryStore) {
 	s := store.NewMemoryStore()
 	// Create cart for user "u1"
 	s.Lock()
@@ -185,7 +177,7 @@ func setupCartSvc() (interface {
 
 func TestCartService_AddItem_Success(t *testing.T) {
 	svc, _ := setupCartSvc()
-	item, err := svc.AddItem("u1", "v1", 2)
+	item, err := svc.AddItem(context.Background(), "u1", "v1", 2)
 	if err != nil {
 		t.Fatalf("AddItem failed: %v", err)
 	}
@@ -196,7 +188,7 @@ func TestCartService_AddItem_Success(t *testing.T) {
 
 func TestCartService_AddItem_OutOfStock(t *testing.T) {
 	svc, _ := setupCartSvc()
-	_, err := svc.AddItem("u1", "v2", 1)
+	_, err := svc.AddItem(context.Background(), "u1", "v2", 1)
 	if err == nil {
 		t.Fatal("expected VARIANT_OUT_OF_STOCK, got nil")
 	}
@@ -207,7 +199,7 @@ func TestCartService_AddItem_OutOfStock(t *testing.T) {
 
 func TestCartService_AddItem_VariantNotFound(t *testing.T) {
 	svc, _ := setupCartSvc()
-	_, err := svc.AddItem("u1", "nonexistent", 1)
+	_, err := svc.AddItem(context.Background(), "u1", "nonexistent", 1)
 	if err == nil {
 		t.Fatal("expected VARIANT_NOT_FOUND, got nil")
 	}
@@ -218,8 +210,8 @@ func TestCartService_AddItem_VariantNotFound(t *testing.T) {
 
 func TestCartService_AddItem_Merge(t *testing.T) {
 	svc, _ := setupCartSvc()
-	_, _ = svc.AddItem("u1", "v1", 2)
-	item, err := svc.AddItem("u1", "v1", 3)
+	_, _ = svc.AddItem(context.Background(), "u1", "v1", 2)
+	item, err := svc.AddItem(context.Background(), "u1", "v1", 3)
 	if err != nil {
 		t.Fatalf("AddItem merge failed: %v", err)
 	}
@@ -230,8 +222,8 @@ func TestCartService_AddItem_Merge(t *testing.T) {
 
 func TestCartService_RemoveItem(t *testing.T) {
 	svc, _ := setupCartSvc()
-	item, _ := svc.AddItem("u1", "v1", 2)
-	err := svc.RemoveItem("u1", item.ID)
+	item, _ := svc.AddItem(context.Background(), "u1", "v1", 2)
+	err := svc.RemoveItem(context.Background(), "u1", item.ID)
 	if err != nil {
 		t.Fatalf("RemoveItem failed: %v", err)
 	}
@@ -239,7 +231,7 @@ func TestCartService_RemoveItem(t *testing.T) {
 
 func TestCartService_RemoveItem_NotFound(t *testing.T) {
 	svc, _ := setupCartSvc()
-	err := svc.RemoveItem("u1", "nonexistent")
+	err := svc.RemoveItem(context.Background(), "u1", "nonexistent")
 	if err == nil {
 		t.Fatal("expected CART_ITEM_NOT_FOUND, got nil")
 	}
@@ -247,12 +239,12 @@ func TestCartService_RemoveItem_NotFound(t *testing.T) {
 
 func TestCartService_ClearCart(t *testing.T) {
 	svc, _ := setupCartSvc()
-	_, _ = svc.AddItem("u1", "v1", 2)
-	err := svc.ClearCart("u1")
+	_, _ = svc.AddItem(context.Background(), "u1", "v1", 2)
+	err := svc.ClearCart(context.Background(), "u1")
 	if err != nil {
 		t.Fatalf("ClearCart failed: %v", err)
 	}
-	_, items, _ := svc.GetCart("u1")
+	_, items, _ := svc.GetCart(context.Background(), "u1")
 	if len(items) != 0 {
 		t.Errorf("expected empty cart after clear, got %d items", len(items))
 	}
@@ -262,13 +254,7 @@ func TestCartService_ClearCart(t *testing.T) {
 // OrderService tests
 // ────────────────────────────────────────────────────
 
-func setupOrderSvc() (interface {
-	ListOrders(userID string) ([]*domain.Order, error)
-	GetOrder(userID, orderID string) (*domain.Order, []*domain.OrderItem, error)
-	Checkout(userID string) (*domain.Order, error)
-	Pay(userID, orderID string) (*domain.Order, error)
-	CancelOrder(userID, orderID string) (*domain.Order, error)
-}, *store.MemoryStore) {
+func setupOrderSvc() (ports.OrderService, *store.MemoryStore) {
 	s := store.NewMemoryStore()
 
 	s.Lock()
@@ -287,7 +273,7 @@ func setupOrderSvc() (interface {
 
 func TestOrderService_Checkout_Success(t *testing.T) {
 	svc, s := setupOrderSvc()
-	order, err := svc.Checkout("u1")
+	order, err := svc.Checkout(context.Background(), "u1")
 	if err != nil {
 		t.Fatalf("Checkout failed: %v", err)
 	}
@@ -330,7 +316,7 @@ func TestOrderService_Checkout_EmptyCart(t *testing.T) {
 	productRepo := repository.NewProductRepository(s)
 	svc := application.NewOrderService(orderRepo, cartRepo, variantRepo, productRepo)
 
-	_, err := svc.Checkout("u1")
+	_, err := svc.Checkout(context.Background(), "u1")
 	if err == nil {
 		t.Fatal("expected error for empty cart, got nil")
 	}
@@ -338,8 +324,8 @@ func TestOrderService_Checkout_EmptyCart(t *testing.T) {
 
 func TestOrderService_Pay_Success(t *testing.T) {
 	svc, _ := setupOrderSvc()
-	order, _ := svc.Checkout("u1")
-	paid, err := svc.Pay("u1", order.ID)
+	order, _ := svc.Checkout(context.Background(), "u1")
+	paid, err := svc.Pay(context.Background(), "u1", order.ID)
 	if err != nil {
 		t.Fatalf("Pay failed: %v", err)
 	}
@@ -350,9 +336,9 @@ func TestOrderService_Pay_Success(t *testing.T) {
 
 func TestOrderService_Pay_AlreadyPaid(t *testing.T) {
 	svc, _ := setupOrderSvc()
-	order, _ := svc.Checkout("u1")
-	_, _ = svc.Pay("u1", order.ID)
-	_, err := svc.Pay("u1", order.ID)
+	order, _ := svc.Checkout(context.Background(), "u1")
+	_, _ = svc.Pay(context.Background(), "u1", order.ID)
+	_, err := svc.Pay(context.Background(), "u1", order.ID)
 	if err == nil {
 		t.Fatal("expected ORDER_ALREADY_PAID, got nil")
 	}
@@ -363,8 +349,8 @@ func TestOrderService_Pay_AlreadyPaid(t *testing.T) {
 
 func TestOrderService_CancelOrder_Pending(t *testing.T) {
 	svc, s := setupOrderSvc()
-	order, _ := svc.Checkout("u1")
-	cancelled, err := svc.CancelOrder("u1", order.ID)
+	order, _ := svc.Checkout(context.Background(), "u1")
+	cancelled, err := svc.CancelOrder(context.Background(), "u1", order.ID)
 	if err != nil {
 		t.Fatalf("CancelOrder failed: %v", err)
 	}
@@ -382,9 +368,9 @@ func TestOrderService_CancelOrder_Pending(t *testing.T) {
 
 func TestOrderService_CancelOrder_Paid(t *testing.T) {
 	svc, _ := setupOrderSvc()
-	order, _ := svc.Checkout("u1")
-	paid, _ := svc.Pay("u1", order.ID)
-	cancelled, err := svc.CancelOrder("u1", paid.ID)
+	order, _ := svc.Checkout(context.Background(), "u1")
+	paid, _ := svc.Pay(context.Background(), "u1", order.ID)
+	cancelled, err := svc.CancelOrder(context.Background(), "u1", paid.ID)
 	if err != nil {
 		t.Fatalf("CancelOrder on paid order failed: %v", err)
 	}
@@ -405,7 +391,7 @@ func TestOrderService_CancelOrder_CannotCancelDelivered(t *testing.T) {
 	productRepo := repository.NewProductRepository(s)
 	svc := application.NewOrderService(orderRepo, cartRepo, variantRepo, productRepo)
 
-	_, err := svc.CancelOrder("u1", "o1")
+	_, err := svc.CancelOrder(context.Background(), "u1", "o1")
 	if err == nil {
 		t.Fatal("expected ORDER_CANNOT_CANCEL for delivered order, got nil")
 	}
@@ -418,11 +404,7 @@ func TestOrderService_CancelOrder_CannotCancelDelivered(t *testing.T) {
 // ReviewService tests
 // ────────────────────────────────────────────────────
 
-func setupReviewSvc() (interface {
-	GetReviews(productID string) ([]*domain.Review, error)
-	SubmitReview(userID, productID, orderID string, rating int, comment string) (*domain.Review, error)
-	DeleteReview(userID, reviewID string) error
-}, *store.MemoryStore) {
+func setupReviewSvc() (ports.ReviewService, *store.MemoryStore) {
 	s := store.NewMemoryStore()
 
 	s.Lock()
@@ -440,7 +422,7 @@ func setupReviewSvc() (interface {
 
 func TestReviewService_Submit_Success(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	review, err := svc.SubmitReview("u1", "p1", "o1", 5, "Great shoe!")
+	review, err := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 5, "Great shoe!")
 	if err != nil {
 		t.Fatalf("SubmitReview failed: %v", err)
 	}
@@ -451,7 +433,7 @@ func TestReviewService_Submit_Success(t *testing.T) {
 
 func TestReviewService_Submit_InvalidRating(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	_, err := svc.SubmitReview("u1", "p1", "o1", 6, "Great!")
+	_, err := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 6, "Great!")
 	if err == nil {
 		t.Fatal("expected VALIDATION_ERROR for rating > 5, got nil")
 	}
@@ -462,7 +444,7 @@ func TestReviewService_Submit_InvalidRating(t *testing.T) {
 
 func TestReviewService_Submit_ZeroRating(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	_, err := svc.SubmitReview("u1", "p1", "o1", 0, "Hmm")
+	_, err := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 0, "Hmm")
 	if err == nil {
 		t.Fatal("expected VALIDATION_ERROR for rating 0, got nil")
 	}
@@ -475,7 +457,7 @@ func TestReviewService_Submit_NoDeliveredOrder(t *testing.T) {
 	variantRepo := repository.NewVariantRepository(s)
 	svc := application.NewReviewService(reviewRepo, orderRepo, variantRepo)
 
-	_, err := svc.SubmitReview("u1", "p1", "o1", 4, "Nice")
+	_, err := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 4, "Nice")
 	if err == nil {
 		t.Fatal("expected REVIEW_NO_DELIVERED_ORDER, got nil")
 	}
@@ -486,8 +468,8 @@ func TestReviewService_Submit_NoDeliveredOrder(t *testing.T) {
 
 func TestReviewService_Submit_Duplicate(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	_, _ = svc.SubmitReview("u1", "p1", "o1", 5, "Great!")
-	_, err := svc.SubmitReview("u1", "p1", "o1", 4, "Again")
+	_, _ = svc.SubmitReview(context.Background(), "u1", "p1", "o1", 5, "Great!")
+	_, err := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 4, "Again")
 	if err == nil {
 		t.Fatal("expected REVIEW_ALREADY_SUBMITTED, got nil")
 	}
@@ -498,8 +480,8 @@ func TestReviewService_Submit_Duplicate(t *testing.T) {
 
 func TestReviewService_Delete_Success(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	review, _ := svc.SubmitReview("u1", "p1", "o1", 5, "Great!")
-	err := svc.DeleteReview("u1", review.ID)
+	review, _ := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 5, "Great!")
+	err := svc.DeleteReview(context.Background(), "u1", review.ID)
 	if err != nil {
 		t.Fatalf("DeleteReview failed: %v", err)
 	}
@@ -507,8 +489,8 @@ func TestReviewService_Delete_Success(t *testing.T) {
 
 func TestReviewService_Delete_NotOwner(t *testing.T) {
 	svc, _ := setupReviewSvc()
-	review, _ := svc.SubmitReview("u1", "p1", "o1", 5, "Great!")
-	err := svc.DeleteReview("u2", review.ID)
+	review, _ := svc.SubmitReview(context.Background(), "u1", "p1", "o1", 5, "Great!")
+	err := svc.DeleteReview(context.Background(), "u2", review.ID)
 	if err == nil {
 		t.Fatal("expected error for non-owner delete, got nil")
 	}
@@ -518,11 +500,7 @@ func TestReviewService_Delete_NotOwner(t *testing.T) {
 // WishlistService tests
 // ────────────────────────────────────────────────────
 
-func setupWishlistSvc() (interface {
-	GetWishlist(userID string) (*domain.Wishlist, []*domain.WishlistItem, error)
-	AddItem(userID, productID string) (*domain.WishlistItem, error)
-	RemoveItem(userID, itemID string) error
-}, *store.MemoryStore) {
+func setupWishlistSvc() (ports.WishlistService, *store.MemoryStore) {
 	s := store.NewMemoryStore()
 	s.Lock()
 	s.Wishlists["wl1"] = &domain.Wishlist{ID: "wl1", UserID: "u1"}
@@ -536,7 +514,7 @@ func setupWishlistSvc() (interface {
 
 func TestWishlistService_AddItem_Success(t *testing.T) {
 	svc, _ := setupWishlistSvc()
-	item, err := svc.AddItem("u1", "p1")
+	item, err := svc.AddItem(context.Background(), "u1", "p1")
 	if err != nil {
 		t.Fatalf("AddItem failed: %v", err)
 	}
@@ -547,8 +525,8 @@ func TestWishlistService_AddItem_Success(t *testing.T) {
 
 func TestWishlistService_AddItem_Idempotent(t *testing.T) {
 	svc, _ := setupWishlistSvc()
-	item1, _ := svc.AddItem("u1", "p1")
-	item2, _ := svc.AddItem("u1", "p1")
+	item1, _ := svc.AddItem(context.Background(), "u1", "p1")
+	item2, _ := svc.AddItem(context.Background(), "u1", "p1")
 	if item1.ID != item2.ID {
 		t.Error("expected idempotent add to return same item")
 	}
@@ -556,7 +534,7 @@ func TestWishlistService_AddItem_Idempotent(t *testing.T) {
 
 func TestWishlistService_AddItem_ProductNotFound(t *testing.T) {
 	svc, _ := setupWishlistSvc()
-	_, err := svc.AddItem("u1", "nonexistent")
+	_, err := svc.AddItem(context.Background(), "u1", "nonexistent")
 	if err == nil {
 		t.Fatal("expected PRODUCT_NOT_FOUND, got nil")
 	}
@@ -564,8 +542,8 @@ func TestWishlistService_AddItem_ProductNotFound(t *testing.T) {
 
 func TestWishlistService_RemoveItem_Success(t *testing.T) {
 	svc, _ := setupWishlistSvc()
-	item, _ := svc.AddItem("u1", "p1")
-	err := svc.RemoveItem("u1", item.ID)
+	item, _ := svc.AddItem(context.Background(), "u1", "p1")
+	err := svc.RemoveItem(context.Background(), "u1", item.ID)
 	if err != nil {
 		t.Fatalf("RemoveItem failed: %v", err)
 	}
@@ -583,9 +561,9 @@ func TestWishlistService_RemoveItem_NotOwner(t *testing.T) {
 	productRepo := repository.NewProductRepository(s)
 	svc := application.NewWishlistService(wishlistRepo, productRepo)
 
-	item, _ := svc.AddItem("u1", "p1")
+	item, _ := svc.AddItem(context.Background(), "u1", "p1")
 	// u2 tries to remove u1's item
-	err := svc.RemoveItem("u2", item.ID)
+	err := svc.RemoveItem(context.Background(), "u2", item.ID)
 	if err == nil {
 		t.Fatal("expected error for non-owner remove, got nil")
 	}

@@ -1,0 +1,21 @@
+lokasi root untuk worktree adalah /Users/naats/Documents/job-ref/github.com/ArdyJunata/go-monitor-metric
+
+1. Gunakan Git Worktree, pastikan setiap worktree punya branch dan folder nya sendiri, agar tidak bentrok dalam pengerjaannya.
+2. Nama branch : ardy/
+3. Buat action plan nya sangat detail dan straight forward. sehingga agent yg lebih murah atau junior developer bisa mengeksekusinya dengan baik.
+4. Selalu lakukan log via logger di setiap error yg ada di usecase layer
+5. Buat plan yg bertujuan untuk di eksekusi oleh agent yg lebih murah atau junior developer
+
+---
+
+Rules:
+- Use very short sentences
+- Remove filler words (the, a, an, is, are, etc. where possible)
+- No politeness (no "sure", "happy to help")
+- No long explanations unless asked
+- Keep only meaningful words
+- Prefer symbols (→, =, vs)
+- Output dense, compact answers
+
+Goal:
+Maximum meaning, minimum tokens.

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"errors"
 	"sort"
 	"strings"
@@ -21,7 +23,7 @@ func NewProductRepository(s *store.MemoryStore) ports.ProductRepository {
 }
 
 // Create persists a new Product.
-func (r *InMemoryProductRepository) Create(p *domain.Product) error {
+func (r *InMemoryProductRepository) Create(ctx context.Context, p *domain.Product) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Products[p.ID] = p
@@ -29,7 +31,7 @@ func (r *InMemoryProductRepository) Create(p *domain.Product) error {
 }
 
 // FindByID retrieves a Product by ID.
-func (r *InMemoryProductRepository) FindByID(id string) (*domain.Product, error) {
+func (r *InMemoryProductRepository) FindByID(ctx context.Context, id string) (*domain.Product, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	p, ok := r.store.Products[id]
@@ -40,7 +42,7 @@ func (r *InMemoryProductRepository) FindByID(id string) (*domain.Product, error)
 }
 
 // FindAll returns products matching the given filter with pagination.
-func (r *InMemoryProductRepository) FindAll(filter ports.ProductFilter) ([]*domain.Product, int, error) {
+func (r *InMemoryProductRepository) FindAll(ctx context.Context, filter ports.ProductFilter) ([]*domain.Product, int, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 
@@ -120,7 +122,7 @@ func (r *InMemoryProductRepository) FindAll(filter ports.ProductFilter) ([]*doma
 }
 
 // FindFeatured returns all products marked as featured.
-func (r *InMemoryProductRepository) FindFeatured() ([]*domain.Product, error) {
+func (r *InMemoryProductRepository) FindFeatured(ctx context.Context) ([]*domain.Product, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 
@@ -134,7 +136,7 @@ func (r *InMemoryProductRepository) FindFeatured() ([]*domain.Product, error) {
 }
 
 // FindByCategorySlug returns all products matching the category identified by slug.
-func (r *InMemoryProductRepository) FindByCategorySlug(slug string) ([]*domain.Product, error) {
+func (r *InMemoryProductRepository) FindByCategorySlug(ctx context.Context, slug string) ([]*domain.Product, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 
@@ -170,7 +172,7 @@ func NewVariantRepository(s *store.MemoryStore) ports.VariantRepository {
 }
 
 // Create persists a new ProductVariant.
-func (r *InMemoryVariantRepository) Create(v *domain.ProductVariant) error {
+func (r *InMemoryVariantRepository) Create(ctx context.Context, v *domain.ProductVariant) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	r.store.Variants[v.ID] = v
@@ -178,7 +180,7 @@ func (r *InMemoryVariantRepository) Create(v *domain.ProductVariant) error {
 }
 
 // FindByID retrieves a ProductVariant by ID.
-func (r *InMemoryVariantRepository) FindByID(id string) (*domain.ProductVariant, error) {
+func (r *InMemoryVariantRepository) FindByID(ctx context.Context, id string) (*domain.ProductVariant, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	v, ok := r.store.Variants[id]
@@ -189,7 +191,7 @@ func (r *InMemoryVariantRepository) FindByID(id string) (*domain.ProductVariant,
 }
 
 // FindByProductID retrieves all variants for a given product.
-func (r *InMemoryVariantRepository) FindByProductID(productID string) ([]*domain.ProductVariant, error) {
+func (r *InMemoryVariantRepository) FindByProductID(ctx context.Context, productID string) ([]*domain.ProductVariant, error) {
 	r.store.RLock()
 	defer r.store.RUnlock()
 	var variants []*domain.ProductVariant
@@ -203,7 +205,7 @@ func (r *InMemoryVariantRepository) FindByProductID(productID string) ([]*domain
 
 // UpdateStock adjusts the stock for a variant by the given delta (can be negative to deduct).
 // Returns an error if the resulting stock would go below zero.
-func (r *InMemoryVariantRepository) UpdateStock(variantID string, delta int) error {
+func (r *InMemoryVariantRepository) UpdateStock(ctx context.Context, variantID string, delta int) error {
 	r.store.Lock()
 	defer r.store.Unlock()
 	v, ok := r.store.Variants[variantID]

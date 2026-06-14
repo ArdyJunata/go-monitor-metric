@@ -1,6 +1,9 @@
 package application
 
 import (
+	"context"
+	"sneakfeet/pkg/logger"
+
 	"fmt"
 
 	"github.com/google/uuid"
@@ -24,12 +27,13 @@ func NewCartService(cartRepo ports.CartRepository, variantRepo ports.VariantRepo
 }
 
 // GetCart retrieves the cart and its items for the given user.
-func (s *CartServiceImpl) GetCart(userID string) (*domain.Cart, []*domain.CartItem, error) {
-	cart, err := s.cartRepo.FindByUserID(userID)
+func (s *CartServiceImpl) GetCart(ctx context.Context, userID string) (*domain.Cart, []*domain.CartItem, error) {
+	logger.FromContext(ctx).Info("CartServiceImpl.GetCart called")
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, nil, err
 	}
-	items, err := s.cartRepo.FindItemsByCartID(cart.ID)
+	items, err := s.cartRepo.FindItemsByCartID(ctx, cart.ID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -37,9 +41,10 @@ func (s *CartServiceImpl) GetCart(userID string) (*domain.Cart, []*domain.CartIt
 }
 
 // AddItem adds a product variant to the user's cart, merging if already present.
-func (s *CartServiceImpl) AddItem(userID, variantID string, quantity int) (*domain.CartItem, error) {
+func (s *CartServiceImpl) AddItem(ctx context.Context, userID, variantID string, quantity int) (*domain.CartItem, error) {
+	logger.FromContext(ctx).Info("CartServiceImpl.AddItem called")
 	// Validate variant exists and has enough stock
-	variant, err := s.variantRepo.FindByID(variantID)
+	variant, err := s.variantRepo.FindByID(ctx, variantID)
 	if err != nil {
 		return nil, fmt.Errorf("VARIANT_NOT_FOUND: variant not found")
 	}
@@ -48,20 +53,20 @@ func (s *CartServiceImpl) AddItem(userID, variantID string, quantity int) (*doma
 	}
 
 	// Get user's cart
-	cart, err := s.cartRepo.FindByUserID(userID)
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
 	// Check if variant already in cart
-	items, err := s.cartRepo.FindItemsByCartID(cart.ID)
+	items, err := s.cartRepo.FindItemsByCartID(ctx, cart.ID)
 	if err != nil {
 		return nil, err
 	}
 	for _, item := range items {
 		if item.VariantID == variantID {
 			item.Quantity += quantity
-			if err := s.cartRepo.UpdateItem(item); err != nil {
+			if err := s.cartRepo.UpdateItem(ctx, item); err != nil {
 				return nil, err
 			}
 			return item, nil
@@ -75,21 +80,22 @@ func (s *CartServiceImpl) AddItem(userID, variantID string, quantity int) (*doma
 		VariantID: variantID,
 		Quantity:  quantity,
 	}
-	if err := s.cartRepo.AddItem(newItem); err != nil {
+	if err := s.cartRepo.AddItem(ctx, newItem); err != nil {
 		return nil, err
 	}
 	return newItem, nil
 }
 
 // UpdateItem changes the quantity of an existing cart item.
-func (s *CartServiceImpl) UpdateItem(userID, itemID string, quantity int) (*domain.CartItem, error) {
-	item, err := s.cartRepo.FindItem(itemID)
+func (s *CartServiceImpl) UpdateItem(ctx context.Context, userID, itemID string, quantity int) (*domain.CartItem, error) {
+	logger.FromContext(ctx).Info("CartServiceImpl.UpdateItem called")
+	item, err := s.cartRepo.FindItem(ctx, itemID)
 	if err != nil {
 		return nil, fmt.Errorf("CART_ITEM_NOT_FOUND: cart item not found")
 	}
 
 	// Validate ownership
-	cart, err := s.cartRepo.FindByUserID(userID)
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -99,14 +105,14 @@ func (s *CartServiceImpl) UpdateItem(userID, itemID string, quantity int) (*doma
 
 	// If quantity is 0, remove the item
 	if quantity == 0 {
-		if err := s.cartRepo.DeleteItem(itemID); err != nil {
+		if err := s.cartRepo.DeleteItem(ctx, itemID); err != nil {
 			return nil, err
 		}
 		return nil, nil
 	}
 
 	// Check stock
-	variant, err := s.variantRepo.FindByID(item.VariantID)
+	variant, err := s.variantRepo.FindByID(ctx, item.VariantID)
 	if err != nil {
 		return nil, fmt.Errorf("VARIANT_NOT_FOUND: variant not found")
 	}
@@ -115,21 +121,22 @@ func (s *CartServiceImpl) UpdateItem(userID, itemID string, quantity int) (*doma
 	}
 
 	item.Quantity = quantity
-	if err := s.cartRepo.UpdateItem(item); err != nil {
+	if err := s.cartRepo.UpdateItem(ctx, item); err != nil {
 		return nil, err
 	}
 	return item, nil
 }
 
 // RemoveItem removes a specific item from the user's cart.
-func (s *CartServiceImpl) RemoveItem(userID, itemID string) error {
-	item, err := s.cartRepo.FindItem(itemID)
+func (s *CartServiceImpl) RemoveItem(ctx context.Context, userID, itemID string) error {
+	logger.FromContext(ctx).Info("CartServiceImpl.RemoveItem called")
+	item, err := s.cartRepo.FindItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("CART_ITEM_NOT_FOUND: cart item not found")
 	}
 
 	// Validate ownership
-	cart, err := s.cartRepo.FindByUserID(userID)
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -137,14 +144,15 @@ func (s *CartServiceImpl) RemoveItem(userID, itemID string) error {
 		return fmt.Errorf("CART_ITEM_NOT_FOUND: cart item not found")
 	}
 
-	return s.cartRepo.DeleteItem(itemID)
+	return s.cartRepo.DeleteItem(ctx, itemID)
 }
 
 // ClearCart removes all items from the user's cart.
-func (s *CartServiceImpl) ClearCart(userID string) error {
-	cart, err := s.cartRepo.FindByUserID(userID)
+func (s *CartServiceImpl) ClearCart(ctx context.Context, userID string) error {
+	logger.FromContext(ctx).Info("CartServiceImpl.ClearCart called")
+	cart, err := s.cartRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return err
 	}
-	return s.cartRepo.ClearCart(cart.ID)
+	return s.cartRepo.ClearCart(ctx, cart.ID)
 }
