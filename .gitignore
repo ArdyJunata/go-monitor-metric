@@ -1,0 +1,48 @@
+# Stale folder (locked by OS, replaced by backend/)
+sneakfeet/
+
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build output
+/bin/
+/dist/
+sneakfeet/bin/
+
+# Go test artifacts
+*.test
+*.out
+
+# Go module download cache
+vendor/
+
+# Environment files (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# IDE / Editor
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.DS_Store
+Thumbs.db
+
+# OS generated
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# Logs
+*.log
+
+# Air live reload
+tmp/
