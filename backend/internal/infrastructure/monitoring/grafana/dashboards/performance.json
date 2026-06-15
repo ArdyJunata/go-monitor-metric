@@ -31,7 +31,7 @@
             "uid": "Loki"
           },
           "editorMode": "code",
-          "expr": "sum(rate({job=\"sneakfeet\"} | json | unwrap duration [5m])) by (path)",
+          "expr": "sum(rate({job=\"sneakfeet\"} | json | unwrap duration(duration) [5m])) by (path)",
           "queryType": "range",
           "refId": "A"
         }
