@@ -14,6 +14,7 @@ import (
 	"sneakfeet/internal/application"
 	"sneakfeet/internal/infrastructure/store"
 	"sneakfeet/pkg/logger"
+	"sneakfeet/pkg/metrics"
 	"sneakfeet/seed"
 )
 
@@ -45,6 +46,9 @@ func main() {
 	if logCloser != nil {
 		defer logCloser.Close()
 	}
+
+	// Initialize Prometheus metrics (must run before NewRouter)
+	metrics.Init()
 
 	// 2. Create shared in-memory store
 	s := store.NewMemoryStore()
