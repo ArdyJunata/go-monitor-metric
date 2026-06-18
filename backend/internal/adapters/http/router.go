@@ -1,7 +1,10 @@
 package http
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
+	promhttp "github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"sneakfeet/internal/adapters/http/handler"
 	"sneakfeet/internal/adapters/http/middleware"
@@ -19,6 +22,13 @@ func NewRouter(
 ) *gin.Engine {
 	r := gin.Default()
 	r.Use(middleware.Logger())
+	r.Use(middleware.PrometheusMiddleware())
+
+	// Observability endpoints (outside /api/v1 group)
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
+	r.GET("/health", func(c *gin.Context) {
+		c.String(http.StatusOK, "ok")
+	})
 
 	api := r.Group("/api/v1")
 
