@@ -47,4 +47,5 @@ ehthumbs.db
 # Air live reload
 tmp/
 
-tasks*.agents/mcp.json
+tasks*
+.agents/mcp.json
